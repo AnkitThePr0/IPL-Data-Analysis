@@ -1,0 +1,1550 @@
+---
+title: "IPL"
+author: "Aniket"
+date: "2025-02-20"
+output: html_document
+---
+
+```{r}
+data1 = read.csv("deliveries.csv")
+
+head(data1)
+unique(data1$batting_team)
+num_matches <- data1 %>% summarise(total_matches = n_distinct(match_id))
+print(num_matches)
+unique(data1[data1$bowling_team == "Kolkata Knight Riders", ]$batter)
+ids = data1$match_id
+options(max.print = 100000)
+unique(ids)
+last_four_year_data = data1[data1$match_id > 1250000, ]
+
+last_two_year_data = data1[data1$match_id > 1350000, ]
+colnames(data1)
+
+#2024 data
+data24 = data1[data1$match_id > 1370353, ]
+data24[data24$match_id == 1426312, ]
+unique_batting_teams_per_match <- data24 %>%
+  distinct(match_id, batting_team)
+
+unique_batting_teams_per_match
+
+# kohli runs in 2024 in each match
+library(dplyr)
+
+# Filter the data for Virat Kohli and summarize runs per match
+kohli_runs_per_match <- data24 %>%
+  filter(batter == "V Kohli") %>%
+  group_by(match_id) %>%
+  summarise(total_runs = sum(batsman_runs, na.rm = TRUE))
+
+# Plot bar chart
+#ggplot(kohli_runs_per_match, aes(x = factor(match_id), y = total_runs)) +
+  #geom_bar(stat = "identity", fill = "blue", color = "black") +
+  #labs(title = "Runs Scored by Virat Kohli in Each Match",
+  #     x = "Match ID",
+ #      y = "Total Runs") +
+ # theme_minimal() +
+ # theme(axis.text.x = element_text(angle = 90, hjust = 1))  # Rotate x-axis labels for readability
+
+# View the results
+print(kohli_runs_per_match)
+
+#2023 data
+latest_data1 = data1[data1$match_id >= 1359475 & data1$match_id <= 1370353, ]
+latest_data1
+locations = c("chennai", "mohali", "kolkata", "jaipur", "ahmedabad", "bengaluru", "chennai", "hyderabad", "jaipur", "bengaluru", "lucknow", "ahmedabad", "vizag", "mumbai", "bengaluru", "vizag", "ahmedabad", "hyderabad", "jaipur", "mumbai", "lucknow", "chennai", "mohali", "jaipur", "mumbai", "lucknow", "mohali", "kolkata", "mumbai", "bengaluru", "kolkata", "ahmedabad", "mohali", "lucknow", "delhi", "kolkata", "mohali", "jaipur", "chennai", "delhi","hyderabad", "kolkata", "delhi", "lucknow", "ahmedabad", "chennai", "kolkata", "lucknow", "chennai", "hyderabad", "mumbai", "bengaluru", "dharamshala", "lucknow", "mumbai", "delhi", "hyderabad", "dharamshala", "ahmedabad", "kolkata", "chennai", "bengaluru", "delhi", "guwahati", "mumbai", "bengaluru", "hyderabad", "ahmedabad", "ahmedabad", "chennai", "chennai")
+
+length(locations)
+unique(locations)
+data1
+
+chennai = "Narendra Modi Stadium, Ahmedabad"
+mohali = "Punjab Cricket Association IS Bindra Stadium, Mohali, Chandigarh"
+kolkata = "Eden Gardens, Kolkata"
+jaipur = "Sawai Mansingh Stadium, Jaipur"
+ahmedabad = "Narendra Modi Stadium, Ahmedabad"
+
+venues = c()
+```
+
+```{r}
+full_data = read.csv("match_data.csv")
+full_data[full_data$venue == "Eden Gardens, Kolkata" & full_data$batter == "V Kohli", ]
+
+unique(full_data$venue)
+years = full_data$match_id
+unique(years)
+latest_data2 <- full_data[full_data$season == "2023", ]
+latest_data2 = latest_data2[order(latest_data2$match_id), ]
+#latest_data2
+colnames(latest_data2)
+
+eden_match_ids = unique(full_data[full_data$venue == "Eden Gardens, Kolkata" | full_data$venue == "Eden Gardens", ]$match_id)
+
+eden_matches = data1 %>% filter(match_id %in% eden_match_ids)
+eden_matches
+
+```
+
+Batsman Info:
+
+We want to compare two batsmen, so we can use the average scores (overall, venue vise, inning wise, )
+
+We can check the bowling side and compare the runs scored against each bowler, and how many times a batsman got out against the opponent bowler.
+
+We can plot barplot for the percentage of scores scores at different venues.
+
+We can find average runs of some period of time(all time, last year, last few days).
+
+We can find probability of a batsman scoring more than 50 runs.
+
+We can see the no. of boundaries played.
+
+We can approximate above quantities with some distributions.
+Can use QQ plot to find which distribution to use.
+
+```{r}
+average_score <- function(data, batsman_name) {
+  batsman_data <- data %>%
+    filter(batter == batsman_name) %>%
+    group_by(match_id) %>%
+    summarise(total_runs = sum(batsman_runs, na.rm = TRUE))
+  
+  print(head(batsman_data))
+  avg_runs <- sum(batsman_data$total_runs) / dim(batsman_data)[1]
+  return(avg_runs)
+}
+
+# Example usage
+avg_kohli <- average_score(data24, "V Kohli")
+print(avg_kohli)
+```
+Function for finding probability of scoring more than some runs
+
+```{r}
+prob <- function(data, batsman_name, runs) {
+  batsman_data <- data %>%
+    filter(batter == batsman_name) %>%
+    group_by(match_id) %>%
+    summarise(total_runs = sum(batsman_runs, na.rm = TRUE))
+  
+  p <- sum(batsman_data$total_runs > runs) / dim(batsman_data)[1]
+  return(p)
+}
+
+pr = prob(data24, "V Kohli", 30)
+print(pr)
+```
+
+Function for finding std_deviation of a player score for a period of time.
+
+```{r}
+std_dev <- function(data, batsman_name) {
+  batsman_data <- data %>%
+    filter(batter == batsman_name) %>%
+    group_by(match_id) %>%
+    summarise(total_runs = sum(batsman_runs, na.rm = TRUE))
+  
+  print(head(batsman_data))
+  sd <- sd(batsman_data$total_runs)
+  return(sd)
+}
+
+print(std_dev(data24, "V Kohli"))
+```
+
+Function for comparing a batsman against a bowler.
+
+I can return a table having information such as, no. of runs per balls, how matches they played against each other, how many times bowler got him out, no. of boundaries hitted per 10 balls, strike rate against him.
+
+```{r}
+strike_rate_against_bowler <- function(data, batsman_name, bowler_name) {
+  batsman_vs_bowler <- data %>%
+    filter(batter == batsman_name, bowler == bowler_name) %>%
+    summarise(total_runs = sum(batsman_runs, na.rm = TRUE),
+              total_balls = n())  # Counting number of deliveries faced
+  
+  if (batsman_vs_bowler$total_balls == 0) {
+    return(NA)  # Avoid division by zero
+  }
+  
+  strike_rate <- (batsman_vs_bowler$total_runs / batsman_vs_bowler$total_balls) * 100
+  
+  print(batsman_vs_bowler)
+  return(sprintf("Strike rate of %s against %s: %.2f", batsman_name, bowler_name, strike_rate))
+}
+
+# Example usage:
+kohli_vs_bumrah_sr <- strike_rate_against_bowler(data24, "F du Plessis", "DL Chahar")
+kohli_vs_bumrah_sr
+```
+
+Function for strike rate against a team.
+
+```{r}
+strike_rate_against_a_team <- function(data, batsman_name, opp_team_name) {
+  batsman_vs_team <- data %>%
+    filter(batter == batsman_name, bowling_team == opp_team_name) %>%
+    summarise(total_runs = sum(batsman_runs, na.rm = TRUE),
+              total_balls = n())  # Counting number of deliveries faced
+  
+  if (batsman_vs_team$total_balls == 0) {
+    return(NA)  # Avoid division by zero
+  }
+  
+  strike_rate <- (batsman_vs_team$total_runs / batsman_vs_team$total_balls) * 100
+  
+  print(batsman_vs_team)
+  print(unique(batsman_vs_team$match_id))
+  return(strike_rate)
+}
+#last_four_year_data
+kohli_against_kkr = strike_rate_against_a_team(last_two_year_data, "V Kohli", "Kolkata Knight Riders")
+print(kohli_against_kkr)
+```
+
+Compare type of bowler with the batsman(This you can do manually just see which bowler is which and compare it with the above function).
+
+Find the distribution of the runs scored by a batsman and find a 95% confidence interval by bootstrapping.
+
+
+```{r}
+library(dplyr)
+
+info_rate_against_bowlers <- function(data, batsman_name, bowler_names, time_period) {
+  # Filter data for the given batsman and selected bowlers
+  batsman_vs_bowlers <- data %>%
+    filter(batter == batsman_name, bowler %in% bowler_names)
+
+  # Initialize a list to store individual results
+  all_results <- list()
+
+  for (bowler_name in bowler_names) {
+    # Filter data for the specific bowler
+    batsman_vs_bowler <- batsman_vs_bowlers %>% filter(bowler == bowler_name)
+
+    # Calculate statistics
+    total_runs <- sum(batsman_vs_bowler$batsman_runs, na.rm = TRUE)
+    total_balls <- nrow(batsman_vs_bowler)
+    times_out <- sum(batsman_vs_bowler$player_dismissed == batsman_name, na.rm = TRUE)
+    total_fours <- sum(batsman_vs_bowler$batsman_runs == 4, na.rm = TRUE)
+    total_sixes <- sum(batsman_vs_bowler$batsman_runs == 6, na.rm = TRUE)
+    dot_balls <- sum(batsman_vs_bowler$batsman_runs == 0, na.rm = TRUE)
+    
+    # Calculate number of matches played against the bowler
+    matches_played <- n_distinct(batsman_vs_bowler$match_id, na.rm = TRUE)
+
+    # Compute strike rate
+    strike_rate <- ifelse(total_balls > 0, round((total_runs / total_balls) * 100, 2), NA)
+
+    # Store individual bowler stats
+    all_results[[bowler_name]] <- data.frame(
+      Batsman = batsman_name,
+      Bowler = bowler_name,
+      Matches_Played = matches_played,
+      Strike_Rate = strike_rate,
+      Dismissals = times_out,
+      Fours = total_fours,
+      Sixes = total_sixes,
+      Total_runs = total_runs,
+      Total_balls = total_balls,
+      Dot_balls = dot_balls,
+      Time_period = time_period
+    )
+  }
+
+  # Combine results for all bowlers
+  combined_stats <- batsman_vs_bowlers %>%
+    summarise(
+      Total_runs = sum(batsman_runs, na.rm = TRUE),
+      Total_balls = n(),
+      Dismissals = sum(player_dismissed == batsman_name, na.rm = TRUE),
+      Fours = sum(batsman_runs == 4, na.rm = TRUE),
+      Sixes = sum(batsman_runs == 6, na.rm = TRUE),
+      Dot_balls = sum(batsman_runs == 0, na.rm = TRUE),
+      Matches_Played = n_distinct(match_id, na.rm = TRUE) # Total matches played
+    ) %>%
+    mutate(
+      Batsman = batsman_name,
+      Bowler = "All Bowlers",
+      Strike_Rate = ifelse(Total_balls > 0, round((Total_runs / Total_balls) * 100, 2), NA),
+      Time_period = time_period
+    ) %>%
+    select(Batsman, Bowler, Matches_Played, Strike_Rate, Dismissals, Fours, Sixes, Total_runs, Total_balls, Dot_balls, Time_period)
+
+  # Append combined stats to the results list
+  all_results[["All Bowlers"]] <- combined_stats
+
+  # Return all results as a combined dataframe
+  return(bind_rows(all_results))
+}
+
+info_rate_against_bowlers(last_four_year_data, "V Kohli", c("R Ashwin", "DL Chahar", "Mohammed Siraj"), "2024")
+```
+
+
+Use it
+```{r}
+library(dplyr)
+
+bootstrap_strike_rate_ci <- function(data, batsman_name, bowler_names, time_period, num_bootstrap = 1000) {
+  library(dplyr)
+  
+  batsman_vs_bowlers <- data %>%
+    filter(batter == batsman_name, bowler %in% bowler_names)
+
+  all_results <- list()
+
+  for (bowler_name in bowler_names) {
+    batsman_vs_bowler <- batsman_vs_bowlers %>%
+      filter(bowler == bowler_name)
+
+    total_runs <- sum(batsman_vs_bowler$batsman_runs, na.rm = TRUE)
+    total_balls <- nrow(batsman_vs_bowler)
+    matches_played <- n_distinct(batsman_vs_bowler$match_id)
+    
+    dot_balls <- sum(batsman_vs_bowler$batsman_runs == 0, na.rm = TRUE)
+    total_fours <- sum(batsman_vs_bowler$batsman_runs == 4, na.rm = TRUE)
+    total_sixes <- sum(batsman_vs_bowler$batsman_runs == 6, na.rm = TRUE)
+    dismissals <- sum(batsman_vs_bowler$player_dismissed == batsman_name, na.rm = TRUE)
+
+    dot_ball_percentage <- if (total_balls > 0) round((dot_balls / total_balls) * 100, 2) else NA
+    original_strike_rate <- if (total_balls > 0) (total_runs / total_balls) * 100 else NA
+
+    # Average balls per four and six
+    balls_per_four <- ifelse(total_fours > 0, round(total_balls / total_fours, 2), NA)
+    balls_per_six <- ifelse(total_sixes > 0, round(total_balls / total_sixes, 2), NA)
+
+    # Bootstrap CI
+    if (nrow(batsman_vs_bowler) > 1) {
+      bootstrap_strike_rates <- replicate(num_bootstrap, {
+        sample_data <- batsman_vs_bowler[sample(nrow(batsman_vs_bowler), replace = TRUE), ]
+        total_runs_sample <- sum(sample_data$batsman_runs, na.rm = TRUE)
+        total_balls_sample <- nrow(sample_data)
+        if (total_balls_sample == 0) return(NA)
+        (total_runs_sample / total_balls_sample) * 100
+      })
+
+      var_strike_rate <- var(bootstrap_strike_rates, na.rm = TRUE)
+      ci_lower <- quantile(bootstrap_strike_rates, 0.025, na.rm = TRUE)
+      ci_upper <- quantile(bootstrap_strike_rates, 0.975, na.rm = TRUE)
+      median_strike_rate <- median(bootstrap_strike_rates, na.rm = TRUE)
+    } else {
+      var_strike_rate <- NA
+      ci_lower <- NA
+      ci_upper <- NA
+      median_strike_rate <- NA
+    }
+
+    fours_per_match <- ifelse(matches_played > 0, round(total_fours / matches_played, 2), NA)
+    sixes_per_match <- ifelse(matches_played > 0, round(total_sixes / matches_played, 2), NA)
+    dot_balls_per_match <- ifelse(matches_played > 0, round(dot_balls / matches_played, 2), NA)
+
+    all_results[[bowler_name]] <- data.frame(
+      Batsman = batsman_name,
+      Bowler = bowler_name,
+      Matches_Played = matches_played,
+      Balls_Faced = total_balls,
+      Dismissals_By_Bowler = dismissals,
+      Original_Strike_Rate = round(original_strike_rate, 2),
+      Median_Strike_Rate = round(median_strike_rate, 2),
+      Variance = round(var_strike_rate, 2),
+      CI_Lower = round(ci_lower, 2),
+      CI_Upper = round(ci_upper, 2),
+      Total_Fours = total_fours,
+      Total_Sixes = total_sixes,
+      Total_Dot_Balls = dot_balls,
+      Fours_Per_Match = fours_per_match,
+      Sixes_Per_Match = sixes_per_match,
+      Dot_Balls_Per_Match = dot_balls_per_match,
+      Dot_Ball_Percentage = dot_ball_percentage,
+      Balls_Per_Four = balls_per_four,
+      Balls_Per_Six = balls_per_six,
+      Time_Period = time_period
+    )
+  }
+
+  # --- OVERALL ---
+
+  total_runs_all <- sum(batsman_vs_bowlers$batsman_runs, na.rm = TRUE)
+  total_balls_all <- nrow(batsman_vs_bowlers)
+  matches_played_all <- n_distinct(batsman_vs_bowlers$match_id)
+  
+  dot_balls_all <- sum(batsman_vs_bowlers$batsman_runs == 0, na.rm = TRUE)
+  total_fours_all <- sum(batsman_vs_bowlers$batsman_runs == 4, na.rm = TRUE)
+  total_sixes_all <- sum(batsman_vs_bowlers$batsman_runs == 6, na.rm = TRUE)
+  dismissals_all <- sum(batsman_vs_bowlers$player_dismissed == batsman_name, na.rm = TRUE)
+
+  dot_ball_percentage_all <- if (total_balls_all > 0) round((dot_balls_all / total_balls_all) * 100, 2) else NA
+  original_strike_rate_all <- if (total_balls_all > 0) (total_runs_all / total_balls_all) * 100 else NA
+  balls_per_four_all <- ifelse(total_fours_all > 0, round(total_balls_all / total_fours_all, 2), NA)
+  balls_per_six_all <- ifelse(total_sixes_all > 0, round(total_balls_all / total_sixes_all, 2), NA)
+
+  if (nrow(batsman_vs_bowlers) > 1) {
+    bootstrap_strike_rates_all <- replicate(num_bootstrap, {
+      sample_data <- batsman_vs_bowlers[sample(nrow(batsman_vs_bowlers), replace = TRUE), ]
+      total_runs_sample <- sum(sample_data$batsman_runs, na.rm = TRUE)
+      total_balls_sample <- nrow(sample_data)
+      if (total_balls_sample == 0) return(NA)
+      (total_runs_sample / total_balls_sample) * 100
+    })
+
+    var_strike_rate_all <- var(bootstrap_strike_rates_all, na.rm = TRUE)
+    ci_lower_all <- quantile(bootstrap_strike_rates_all, 0.025, na.rm = TRUE)
+    ci_upper_all <- quantile(bootstrap_strike_rates_all, 0.975, na.rm = TRUE)
+    median_strike_rate_all <- median(bootstrap_strike_rates_all, na.rm = TRUE)
+  } else {
+    var_strike_rate_all <- NA
+    ci_lower_all <- NA
+    ci_upper_all <- NA
+    median_strike_rate_all <- NA
+  }
+
+  fours_per_match_all <- ifelse(matches_played_all > 0, round(total_fours_all / matches_played_all, 2), NA)
+  sixes_per_match_all <- ifelse(matches_played_all > 0, round(total_sixes_all / matches_played_all, 2), NA)
+  dot_balls_per_match_all <- ifelse(matches_played_all > 0, round(dot_balls_all / matches_played_all, 2), NA)
+
+  all_results[["All Bowlers"]] <- data.frame(
+    Batsman = batsman_name,
+    Bowler = "All Bowlers",
+    Matches_Played = matches_played_all,
+    Balls_Faced = total_balls_all,
+    Dismissals_By_Bowler = dismissals_all,
+    Original_Strike_Rate = round(original_strike_rate_all, 2),
+    Median_Strike_Rate = round(median_strike_rate_all, 2),
+    Variance = round(var_strike_rate_all, 2),
+    CI_Lower = round(ci_lower_all, 2),
+    CI_Upper = round(ci_upper_all, 2),
+    Total_Fours = total_fours_all,
+    Total_Sixes = total_sixes_all,
+    Total_Dot_Balls = dot_balls_all,
+    Fours_Per_Match = fours_per_match_all,
+    Sixes_Per_Match = sixes_per_match_all,
+    Dot_Balls_Per_Match = dot_balls_per_match_all,
+    Dot_Ball_Percentage = dot_ball_percentage_all,
+    Balls_Per_Four = balls_per_four_all,
+    Balls_Per_Six = balls_per_six_all,
+    Time_Period = time_period
+  )
+
+  return(bind_rows(all_results))
+}
+
+bootstrap_strike_rate_ci(data1, "V Kohli", c("R Ashwin", "DL Chahar"), "all_data")
+```
+
+Use it
+```{r}
+bootstrap_strike_rate_vs_team_multi <- function(data, batsmen_names, team_name, time_period, num_bootstrap = 1000) {
+  library(dplyr)
+  
+  # Initialize empty list to store results for each batsman
+  results_list <- list()
+  
+  for (batsman_name in batsmen_names) {
+    # Filter data for the current batsman and team
+    batsman_vs_team <- data %>%
+      filter(batter == batsman_name, bowling_team == team_name)
+    
+    total_runs <- sum(batsman_vs_team$batsman_runs, na.rm = TRUE)
+    total_balls <- nrow(batsman_vs_team)
+    matches_played <- n_distinct(batsman_vs_team$match_id)
+    
+    dot_balls <- sum(batsman_vs_team$batsman_runs == 0, na.rm = TRUE)
+    fours <- sum(batsman_vs_team$batsman_runs == 4, na.rm = TRUE)
+    sixes <- sum(batsman_vs_team$batsman_runs == 6, na.rm = TRUE)
+    
+    dismissals <- sum(batsman_vs_team$player_dismissed == batsman_name, na.rm = TRUE)
+    
+    dot_ball_percentage_per_match <- ifelse(total_balls > 0, round((dot_balls / total_balls) * 100, 2), NA)
+    original_strike_rate <- ifelse(total_balls > 0, (total_runs / total_balls) * 100, NA)
+    
+    # Bootstrap strike rate
+    if (nrow(batsman_vs_team) > 1) {
+      bootstrap_strike_rates <- replicate(num_bootstrap, {
+        sample_data <- batsman_vs_team[sample(nrow(batsman_vs_team), replace = TRUE), ]
+        
+        total_runs_sample <- sum(sample_data$batsman_runs, na.rm = TRUE)
+        total_balls_sample <- nrow(sample_data)
+        
+        if (total_balls_sample == 0) return(NA)
+        
+        (total_runs_sample / total_balls_sample) * 100
+      })
+      
+      var_strike_rate <- var(bootstrap_strike_rates, na.rm = TRUE)
+      ci_lower <- quantile(bootstrap_strike_rates, 0.025, na.rm = TRUE)
+      ci_upper <- quantile(bootstrap_strike_rates, 0.975, na.rm = TRUE)
+      median_strike_rate <- median(bootstrap_strike_rates, na.rm = TRUE)
+    } else {
+      var_strike_rate <- NA
+      ci_lower <- NA
+      ci_upper <- NA
+      median_strike_rate <- NA
+    }
+    
+    # Store result
+    result <- data.frame(
+      Batsman = batsman_name,
+      Bowling_Team = team_name,
+      Matches_Played = matches_played,
+      Balls_Faced = total_balls,
+      Dismissals_By_Team = dismissals,
+      Original_Strike_Rate = round(original_strike_rate, 2),
+      Median_Strike_Rate = round(median_strike_rate, 2),
+      Variance = round(var_strike_rate, 2),
+      CI_Lower = round(ci_lower, 2),
+      CI_Upper = round(ci_upper, 2),
+      Avg_Fours_Per_Match = ifelse(matches_played > 0, round(fours / matches_played, 2), NA),
+      Avg_Sixes_Per_Match = ifelse(matches_played > 0, round(sixes / matches_played, 2), NA),
+      Avg_Dot_Balls_Per_Match = ifelse(matches_played > 0, round(dot_balls / matches_played, 2), NA),
+      Dot_Ball_Percentage_Per_Match = dot_ball_percentage_per_match,
+      Time_Period = time_period
+    )
+    
+    results_list[[batsman_name]] <- result
+  }
+  
+  # Combine all into one dataframe
+  final_output <- do.call(rbind, results_list)
+  rownames(final_output) <- NULL
+  
+  return(final_output)
+}
+
+bootstrap_strike_rate_vs_team_multi(data1, "V Kohli", "Kolkata Knight Riders", "all time")
+```
+
+
+
+Bowler vs Batsman
+
+See how many times the bowler got him out
+
+see how many wickets bowler takes per match on an average, what is the probability of a bowler getting more than 2 wickets per match(don't count runouts) , average economy rate against a team and overall, characterise each type of wickets and do the same. Also find probability of economy rate being in some range, find no. of maiden overs, average no. of dot balls per match against a team and overall.
+
+
+```{r}
+library(dplyr)
+
+
+bowler_performance_stats <- function(data, bowler_names, team_name = NULL) {
+  # Initialize list to store results
+  results_list <- list()
+  
+  for (bowler_name in bowler_names) {
+    
+    # Filter data for specific bowler
+    bowler_data <- data %>% filter(bowler == bowler_name)
+    
+    if (!is.null(team_name)) {
+      bowler_data <- bowler_data %>% filter(batting_team == team_name)
+    }
+    
+    total_matches <- length(unique(bowler_data$match_id))
+    
+    # Filter valid wickets
+    bowler_wickets <- bowler_data %>%
+      filter(is_wicket == 1, !(dismissal_kind %in% c("run out", "retired out")))
+    
+    total_wickets <- nrow(bowler_wickets)
+    
+    total_runs_conceded <- sum(bowler_data$total_runs, na.rm = TRUE)
+    total_overs_bowled <- length(unique(paste(bowler_data$match_id, bowler_data$over)))
+    avg_economy <- ifelse(total_overs_bowled > 0, total_runs_conceded / total_overs_bowled, NA)
+    
+    # Maiden overs
+    maiden_overs <- bowler_data %>%
+      group_by(match_id, over) %>%
+      summarise(total_runs = sum(total_runs, na.rm = TRUE), .groups = 'drop') %>%
+      filter(total_runs == 0) %>%
+      nrow()
+    
+    total_dot_balls <- sum(bowler_data$batsman_runs == 0, na.rm = TRUE)
+    avg_dot_balls_per_match <- ifelse(total_matches > 0, total_dot_balls / total_matches, NA)
+    
+    # Economy rate per match
+    match_economy_rates <- bowler_data %>%
+      group_by(match_id) %>%
+      summarise(
+        runs_conceded = sum(total_runs, na.rm = TRUE),
+        overs_bowled = length(unique(over)),
+        economy_rate = ifelse(overs_bowled > 0, runs_conceded / overs_bowled, NA),
+        .groups = 'drop'
+      )
+    
+    # Economy rate probabilities
+    prob_eco_below_5 <- ifelse(nrow(match_economy_rates) > 0, 
+                               sum(match_economy_rates$economy_rate < 5, na.rm = TRUE) / nrow(match_economy_rates), NA)
+    prob_eco_5_6 <- ifelse(nrow(match_economy_rates) > 0, 
+                           sum(match_economy_rates$economy_rate >= 5 & match_economy_rates$economy_rate < 6, na.rm = TRUE) / nrow(match_economy_rates), NA)
+    prob_eco_6_7 <- ifelse(nrow(match_economy_rates) > 0, 
+                           sum(match_economy_rates$economy_rate >= 6 & match_economy_rates$economy_rate < 7, na.rm = TRUE) / nrow(match_economy_rates), NA)
+    prob_eco_10_11 <- ifelse(nrow(match_economy_rates) > 0, 
+                             sum(match_economy_rates$economy_rate >= 10 & match_economy_rates$economy_rate < 11, na.rm = TRUE) / nrow(match_economy_rates), NA)
+    prob_eco_11_12 <- ifelse(nrow(match_economy_rates) > 0, 
+                             sum(match_economy_rates$economy_rate >= 11 & match_economy_rates$economy_rate < 12, na.rm = TRUE) / nrow(match_economy_rates), NA)
+    prob_eco_12plus <- ifelse(nrow(match_economy_rates) > 0, 
+                              sum(match_economy_rates$economy_rate >= 12, na.rm = TRUE) / nrow(match_economy_rates), NA)
+    
+    # Wickets per match
+    wickets_per_match <- bowler_wickets %>%
+      group_by(match_id) %>%
+      summarise(wickets = n(), .groups = "drop")
+    
+    # Add matches with zero wickets (handle empty cases safely)
+    matches_all <- unique(bowler_data$match_id)
+    matches_with_wickets <- unique(wickets_per_match$match_id)
+    matches_with_zero_wickets <- setdiff(matches_all, matches_with_wickets)
+    
+    if (length(matches_with_zero_wickets) > 0) {
+      zero_wickets_df <- data.frame(match_id = matches_with_zero_wickets, wickets = rep(0, length(matches_with_zero_wickets)))
+      # Ensure column types match
+      wickets_per_match$match_id <- as.character(wickets_per_match$match_id)
+      zero_wickets_df$match_id <- as.character(zero_wickets_df$match_id)
+      wickets_per_match <- bind_rows(wickets_per_match, zero_wickets_df)
+    }
+    
+    # Probabilities for wicket counts
+    prob_1_wicket <- sum(wickets_per_match$wickets == 1) / total_matches
+    prob_2_wickets <- sum(wickets_per_match$wickets == 2) / total_matches
+    prob_3_wickets <- sum(wickets_per_match$wickets == 3) / total_matches
+    prob_4plus_wickets <- sum(wickets_per_match$wickets >= 4) / total_matches
+    
+    # LBW or Bowled %
+    lbw_bowled_wickets <- bowler_wickets %>%
+      filter(dismissal_kind %in% c("bowled", "lbw")) %>%
+      nrow()
+    
+    perc_lbw_bowled <- ifelse(total_wickets > 0, (lbw_bowled_wickets / total_wickets) * 100, NA)
+    
+    # Points calculation
+    points <- avg_dot_balls_per_match +
+      25 * ifelse(total_matches > 0, total_wickets / total_matches, 0) +
+      8 * perc_lbw_bowled / 100 +
+      (4 * prob_3_wickets + 10 * prob_4plus_wickets) / 3 +
+      ifelse(total_matches > 0, 12 * maiden_overs / total_matches, 0) +
+      6 * prob_eco_below_5 +
+      4 * prob_eco_5_6 +
+      2 * prob_eco_6_7 -
+      2 * prob_eco_10_11 -
+      4 * prob_eco_11_12 -
+      6 * prob_eco_12plus
+    
+    # Store result
+    result <- data.frame(
+      Bowler = bowler_name,
+      Team = ifelse(is.null(team_name), "Overall", team_name),
+      Matches_Played = total_matches,
+      Total_Wickets = total_wickets,
+      Wickets_Per_Match = ifelse(total_matches > 0, total_wickets / total_matches, NA),
+      Avg_Economy = avg_economy,
+      Maiden_Overs = maiden_overs,
+      Avg_Dot_Balls_Per_Match = avg_dot_balls_per_match,
+      Prob_Eco_Below_5 = prob_eco_below_5,
+      Prob_Eco_5_to_6 = prob_eco_5_6,
+      Prob_Eco_6_to_7 = prob_eco_6_7,
+      Prob_Eco_10_to_11 = prob_eco_10_11,
+      Prob_Eco_11_to_12 = prob_eco_11_12,
+      Prob_Eco_12plus = prob_eco_12plus,
+      Prob_1_Wicket = prob_1_wicket,
+      Prob_2_Wickets = prob_2_wickets,
+      Prob_3_Wickets = prob_3_wickets,
+      Prob_4plus_Wickets = prob_4plus_wickets,
+      Perc_LBW_or_Bowled = perc_lbw_bowled,
+      Points = round(points, 2)
+    )
+    
+    results_list[[bowler_name]] <- result
+  }
+  
+  # Combine all
+  final_output <- do.call(rbind, results_list)
+  rownames(final_output) <- NULL
+  
+  return(final_output)
+}
+  
+  bowler_performance_stats(data1, "RA Jadeja", "Royal Challengers Bengaluru")
+```
+
+Use it
+```{r}
+#batsman_data <- data1 %>% filter(batter == "RA Jadeja", bowling_team ==  "Royal Challengers Bengaluru")
+library(dplyr)
+batsmen_stats <- function(data, batsmen_names, time_period, opponent_team = NULL, venues = NULL) {
+
+  # Initialize an empty list to store each batsman's result
+  results_list <- list()
+  
+  # Loop over each batsman
+  for (batsman_name in batsmen_names) {
+    
+    # Filter for specific batsman
+    batsman_data <- data %>%
+      filter(batter == batsman_name)
+    
+    # Further filter if opponent_team specified
+    if (!is.null(opponent_team)) {
+      batsman_data <- batsman_data %>%
+        filter(bowling_team == opponent_team)
+    }
+    
+    # Further filter if venue list is specified
+    if (!is.null(venues)) {
+      batsman_data <- batsman_data %>%
+        filter(venue %in% venues)
+    }
+    
+    # Aggregate runs and balls faced per match
+    runs_per_match <- batsman_data %>%
+      group_by(match_id) %>%
+      summarise(Runs = sum(batsman_runs, na.rm = TRUE),
+                Balls_Faced = n(), .groups = "drop")
+    
+    total_matches <- nrow(runs_per_match)
+    total_runs <- sum(runs_per_match$Runs, na.rm = TRUE)
+    
+    avg_runs <- ifelse(total_matches > 0, total_runs / total_matches, NA)
+    
+    # Revised run ranges
+    prob_25_to_50 <- ifelse(total_matches > 0, sum(runs_per_match$Runs >= 25 & runs_per_match$Runs < 50, na.rm = TRUE) / total_matches, NA)
+    prob_50_to_75 <- ifelse(total_matches > 0, sum(runs_per_match$Runs >= 50 & runs_per_match$Runs < 75, na.rm = TRUE) / total_matches, NA)
+    prob_75_to_100 <- ifelse(total_matches > 0, sum(runs_per_match$Runs >= 75 & runs_per_match$Runs < 100, na.rm = TRUE) / total_matches, NA)
+    prob_100_plus <- ifelse(total_matches > 0, sum(runs_per_match$Runs >= 100, na.rm = TRUE) / total_matches, NA)
+    
+    # 4s per match (manual)
+    fours_per_match_data <- batsman_data %>%
+      group_by(match_id) %>%
+      summarise(Fours = sum(batsman_runs == 4, na.rm = TRUE), .groups = "drop")
+    total_fours <- sum(fours_per_match_data$Fours, na.rm = TRUE)
+    avg_fours <- ifelse(total_matches > 0, total_fours / total_matches, NA)
+    
+    # 6s per match (manual)
+    sixes_per_match_data <- batsman_data %>%
+      group_by(match_id) %>%
+      summarise(Sixes = sum(batsman_runs == 6, na.rm = TRUE), .groups = "drop")
+    total_sixes <- sum(sixes_per_match_data$Sixes, na.rm = TRUE)
+    avg_sixes <- ifelse(total_matches > 0, total_sixes / total_matches, NA)
+    
+    # Strike rate per match (only for matches faced >= 10 balls)
+    valid_matches <- runs_per_match %>% filter(Balls_Faced >= 10)
+    valid_match_count <- nrow(valid_matches)
+    
+    if (valid_match_count > 0) {
+      valid_matches <- valid_matches %>%
+        mutate(Strike_Rate = (Runs / Balls_Faced) * 100)
+      
+      total_runs_valid <- sum(valid_matches$Runs, na.rm = TRUE)
+      total_balls_valid <- sum(valid_matches$Balls_Faced, na.rm = TRUE)
+      
+      avg_strike_rate <- ifelse(total_balls_valid > 0, (total_runs_valid / total_balls_valid) * 100, NA)
+      
+      prob_sr_above_170 <- sum(valid_matches$Strike_Rate >= 170, na.rm = TRUE) / valid_match_count
+      prob_sr_150_170 <- sum(valid_matches$Strike_Rate >= 150 & valid_matches$Strike_Rate < 170, na.rm = TRUE) / valid_match_count
+      prob_sr_130_150 <- sum(valid_matches$Strike_Rate >= 130 & valid_matches$Strike_Rate < 150, na.rm = TRUE) / valid_match_count
+      prob_sr_60_70 <- sum(valid_matches$Strike_Rate >= 60 & valid_matches$Strike_Rate < 70, na.rm = TRUE) / valid_match_count
+      prob_sr_50_60 <- sum(valid_matches$Strike_Rate >= 50 & valid_matches$Strike_Rate < 60, na.rm = TRUE) / valid_match_count
+      prob_sr_below_50 <- sum(valid_matches$Strike_Rate < 50, na.rm = TRUE) / valid_match_count
+      
+    } else {
+      avg_strike_rate <- NA
+      prob_sr_above_170 <- NA
+      prob_sr_150_170 <- NA
+      prob_sr_130_150 <- NA
+      prob_sr_60_70 <- NA
+      prob_sr_50_60 <- NA
+      prob_sr_below_50 <- NA
+    }
+    
+    # Points calculation
+    points <- avg_runs +
+      4 * avg_fours +
+      6 * avg_sixes +
+      4 * prob_25_to_50 +
+      8 * prob_50_to_75 +
+      12 * prob_75_to_100 +
+      16 * prob_100_plus +
+      6 * prob_sr_above_170 +
+      4 * prob_sr_150_170 +
+      2 * prob_sr_130_150 -
+      2 * prob_sr_60_70 -
+      4 * prob_sr_50_60 -
+      6 * prob_sr_below_50
+    
+    # Prepare opponent info
+    opponent_info <- ifelse(is.null(opponent_team), "All Teams", opponent_team)
+    venue_info <- ifelse(is.null(venues), "All Venues", paste(venues, collapse = ", "))
+    
+    # Create result dataframe for this batsman
+    result <- data.frame(
+      Batsman = batsman_name,
+      Opponent = opponent_info,
+      Venues = venue_info,
+      Matches_Played = total_matches,
+      Total_Runs = total_runs,
+      Avg_Runs_Per_Match = round(avg_runs, 2),
+      Avg_Fours_Per_Match = round(avg_fours, 2),
+      Avg_Sixes_Per_Match = round(avg_sixes, 2),
+      Prob_25_to_50 = round(prob_25_to_50, 4),
+      Prob_50_to_75 = round(prob_50_to_75, 4),
+      Prob_75_to_100 = round(prob_75_to_100, 4),
+      Prob_100_plus = round(prob_100_plus, 4),
+      Prob_SR_Above_170 = round(prob_sr_above_170, 4),
+      Prob_SR_150_to_170 = round(prob_sr_150_170, 4),
+      Prob_SR_130_to_150 = round(prob_sr_130_150, 4),
+      Prob_SR_60_to_70 = round(prob_sr_60_70, 4),
+      Prob_SR_50_to_60 = round(prob_sr_50_60, 4),
+      Prob_SR_Below_50 = round(prob_sr_below_50, 4),
+      Avg_Strike_Rate = round(avg_strike_rate, 2),
+      Time_Period = time_period,
+      Points = round(points, 2)
+    )
+    
+    # Add to list
+    results_list[[batsman_name]] <- result
+  }
+  
+  # Combine all into one dataframe
+  final_output <- do.call(rbind, results_list)
+  rownames(final_output) <- NULL
+  
+  return(final_output)
+}
+
+
+
+batsmen = c("V Kohli", "AM Rahane")
+
+batsmen_stats(data1, batsmen, "all time")
+```
+
+
+
+```{r}
+international_data = read.csv("combined_matches_data.csv")
+international_data <- international_data %>%
+  rename(
+    inning = innings,
+    batter = striker,
+    batsman_runs = runs_off_bat,
+    extra_runs = extras,
+    dismissal_kind = wicket_type
+  )
+
+international_data <- international_data %>%
+  mutate(is_wicket = ifelse(!is.na(player_dismissed), 1, 0))
+
+international_data <- international_data %>%
+  mutate(
+    is_wicket = ifelse(!is.na(player_dismissed), 1, 0),
+    over = floor(ball)  # Extract the over number
+  )
+
+international_data <- international_data %>%
+  mutate(
+    total_runs = batsman_runs + extra_runs  # Calculate total runs for the ball
+  )
+
+international_data = unique(international_data)
+
+# Display the updated column names
+head(international_data)
+colnames(international_data)
+#bowler_performance_stats(international_data, "AR Patel", "South Africa")
+
+batsman_stats(international_data, "V Kohli", "South Africa", "all time")
+
+international_data[international_data$batter == "V Kohli" & international_data$bowling_team == "South Africa", ]
+```
+
+```{r}
+international_data[international_data$batting_team == "India", ]
+colnames(international_data)
+```
+
+
+```{r}
+bbl_data = read.csv("all_matches_bbl.csv")
+bbl_data
+colnames(bbl_data)
+standardize_column_names <- function(df) {
+  # Create a named vector: names = current names, values = desired names
+  column_mapping <- c(
+    "innings" = "inning",
+    "striker" = "batter",
+    "runs_off_bat" = "batsman_runs",
+    "extras" = "extra_runs",
+    "wicket_type" = "dismissal_kind"
+  )
+  
+  # Rename columns using dplyr's rename_with
+  df_renamed <- df %>%
+    rename_with(~ column_mapping[.x], .cols = names(column_mapping))
+  
+  return(df_renamed)
+}
+
+bbl_data = standardize_column_names(bbl_data)
+unique(bbl_data$season)
+
+batsmen_stats(bbl_data, "DP Hughes", "all time")
+
+```
+
+
+Compare a batsman with a particular bowler, with all types of a bowler, check international data.
+For foreigners check BBL data, for new indian players check ranji data.
+
+KKR Line up
+
+Q DE KOCK(B)
+V IYER(B)
+(C) A RHANE(B)
+A RAGHUVANSHI(B) or Manish pandey
+RINKU SINGH(B)
+A RUSSELL
+R SINGH(AL)(Ranmandeep singh)good form
+S NARINE
+H RANA
+S JOHNSON/ A NORTQEA
+V CHAKRAVARTHY
+
+P SALT
+V KOHLI
+(C) R PATIDAR
+L LIVINGSTONE
+J SHARMA
+T DAVID/Bethel
+K PANDYA
+B KUMAR
+S SHARMA
+L NGIDI
+Y DAYAL
+
+
+Defense Independent Pitching Statistics (DIPS)
+
+Compare batsman overall, against bowlers, against teams.
+
+Funcitons to use.
+
+batsmen_stats <- function(data, batsmen_names, time_period, opponent_team = NULL, venues = NULL)
+bowler_performance_stats <- function(data, bowler_name, team_name = NULL)
+bootstrap_strike_rate_ci <- function(data, batsman_name, bowler_names, time_period, num_bootstrap = 1000)
+info_rate_against_bowlers <- function(data, batsman_name, bowler_names, time_period)
+
+```{r}
+kkr_bowlers_ipl = c("A Nortje", "CV Varun", "SP Narine", "AD Russell", "Harshit Rana", "VR Iyer", "RM Patidar")
+all_batsmen = c("V Kohli", "AD Russell", "Q de Kock", "KH Pandya", "TH David", "Harshit Rana", "SP Narine",  "D Padikkal", "AM Rahane", "PD Salt", "LS Livingstone", "MK Pandey", "RK Singh", "A Raghuvanshi", "JM Sharma")
+bootstrap_strike_rate_ci(data1, "V Kohli", kkr_bowlers_ipl, "all time")
+unique(data1[data1$batting_team == "Punjab Kings", ]$batter)
+```
+
+```{r}
+kohli_against_kkr_all_venues = bootstrap_strike_rate_ci(international_data, "V Kohli", kkr_bowlers_ipl_data, "all time")
+write.csv(kohli_against_kkr_all_venues, "kohli_against_kkr_bowlers.csv", row.names = FALSE)
+```
+
+```{r}
+all_batsmen_info_all_venues = batsmen_stats(data1, all_batsmen, "all time")
+write.csv(all_batsmen_info_all_venues, "all_batsmen_info_all_venues.csv", row.names = FALSE)
+```
+
+```{r}
+
+full_data <- full_data %>%
+  rename(
+    inning = innings,
+    batter = striker,
+    batsman_runs = runs_off_bat,
+    dismissal_kind = wicket_type,
+    fielder = player_dismissed
+    # Add more mappings as needed
+  )
+all_batsmen_info_eden_garden = batsmen_stats(full_data, all_batsmen, "all time", venues = c("Eden Gardens, Kolkata", "Eden Gardens"))
+write.csv(all_batsmen_info_eden_garden, "all_batsmen_info_eden_garden.csv", row.names = FALSE)
+```
+
+```{r}
+kohli_vs_kkr_bowlers = bootstrap_strike_rate_ci(data1, "V Kohli", kkr_bowlers_ipl_data, "all time")
+write.csv(kohli_vs_kkr_bowlers, "kohli_vs_kkr_bowlers.csv", row.names = FALSE)
+```
+
+```{r}
+pattidar_vs_kkr_bowlers = bootstrap_strike_rate_ci(data1, "RM Patidar", kkr_bowlers_ipl_data, "all time")
+write.csv(pattidar_vs_kkr_bowlers, "pattidar_vs_kkr_bowlers.csv", row.names = FALSE)
+```
+
+```{r}
+Livingstone_vs_kkr_bowlers = bootstrap_strike_rate_ci(data1, "LS Livingstone", kkr_bowlers_ipl_data, "all time")
+write.csv(Livingstone_vs_kkr_bowlers, "Livingstone_vs_kkr_bowlers.csv", row.names = FALSE)
+```
+
+```{r}
+Salt_vs_kkr_bowlers = bootstrap_strike_rate_ci(data1, "PD Salt", kkr_bowlers_ipl_data, "all time")
+write.csv(Salt_vs_kkr_bowlers, "Salt_vs_kkr_bowlers.csv", row.names = FALSE)
+```
+
+```{r}
+j_sharma_vs_kkr_bowlers = bootstrap_strike_rate_ci(data1, "JM Sharma", kkr_bowlers_ipl_data, "all time")
+write.csv(j_sharma_vs_kkr_bowlers, "j_sharma_vs_kkr_bowlers.csv", row.names = FALSE)
+```
+
+```{r}
+all_bowlers = c("AD Russell", "KH Pandya", "LS Livingstone", "Harshit Rana", "A Nortje", "CV Varun", "SP Narine", "L Ngidi", "B Kumar", "Yash Dayal")
+bowlers_performance_against_all = bowler_performance_stats(data1, all_bowlers)
+write.csv(bowlers_performance_against_all, "bowlers_performance_against_all.csv", row.names = FALSE)
+```
+
+```{r}
+all_batsmen_info_all_venues2024 = batsmen_stats(data24, all_batsmen, "all time")
+write.csv(all_batsmen_info_all_venues2024, "all_batsmen_info_all_venues2024.csv", row.names = FALSE)
+```
+
+```{r}
+cpl_data = read.csv("all_matches_cpl.csv")
+cpl_data = standardize_column_names(cpl_data)
+unique(cpl_data$season)
+colnames(cpl_data)
+unique(cpl_data[cpll_data$batting_team == "Barbados Tridents", ]$batter)
+
+cpl_data[cpl_data$batter == "PD Salt", ]
+# Assuming your dataframe is called 'df'
+
+cpl_data$is_wicket <- ifelse(!is.na(cpl_data$dismissal_kind), 1, 0)
+# Assuming dataframe is called 'df'
+
+cpl_data$over <- floor(cpl_data$ball)
+
+cpl_data <- cpl_data %>%
+  mutate(
+    is_wicket = ifelse(dismissal_kind == "", 0, 1),
+    over = floor(ball),
+    total_runs = batsman_runs + extra_runs
+  )
+
+cpl_data = unique(cpl_data)
+
+
+
+```
+
+
+```{r}
+all_batsmen_info_all_venues_cpl = batsmen_stats(cpl_data, all_batsmen, "all time")
+write.csv(all_batsmen_info_all_venues_cpl, "all_batsmen_info_all_venues_cpl.csv", row.names = FALSE)
+```
+
+
+```{r}
+all_batsmen_info_all_venues_bbl = batsmen_stats(bbl_data, all_batsmen, "all time")
+write.csv(all_batsmen_info_all_venues_bbl, "all_batsmen_info_all_venues_bbl.csv", row.names = FALSE)
+```
+
+```{r}
+
+head(cpl_data)
+bowlers_performance_against_all_cpl = bowler_performance_stats(cpl_data, all_bowlers)
+write.csv(bowlers_performance_against_all_cpl, "bowlers_performance_against_all_cpl.csv", row.names = FALSE)
+```
+
+```{r}
+
+bbl_data <- bbl_data %>%
+  mutate(
+    is_wicket = ifelse(dismissal_kind == "", 0, 1),
+    over = floor(ball),
+    total_runs = batsman_runs + extra_runs
+  )
+bowlers_performance_against_all_bbl = bowler_performance_stats(bbl_data, all_bowlers)
+write.csv(bowlers_performance_against_all_bbl, "bowlers_performance_against_all_bbl.csv", row.names = FALSE)
+```
+
+
+```{r}
+bbl_2024 = bbl_data[bbl_data$season == 2024, ]
+cpl_2024 = cpl_data[cpl_data$season == 2024, ]
+```
+
+
+```{r}
+all_batsmen_info_all_venues_cpl = batsmen_stats(cpl_2024, all_batsmen, "all time")
+write.csv(all_batsmen_info_all_venues_cpl, "all_batsmen_info_all_venues_cpl2024.csv", row.names = FALSE)
+```
+
+```{r}
+all_batsmen_info_all_venues_cpl = batsmen_stats(bbl_2024, all_batsmen, "all time")
+write.csv(all_batsmen_info_all_venues_cpl, "all_batsmen_info_all_venues_bbl2024.csv", row.names = FALSE)
+```
+
+
+```{r}
+Livingstone_vs_kkr_bowlers = bootstrap_strike_rate_ci(data1, "LS Livingstone", kkr_bowlers_ipl_data, "all time")
+write.csv(Livingstone_vs_kkr_bowlers, "Livingstone_vs_kkr_bowlers.csv", row.names = FALSE)
+```
+
+```{r}
+Salt_vs_kkr_bowlers = bootstrap_strike_rate_ci(data1, "PD Salt", kkr_bowlers_ipl_data, "all time")
+write.csv(Salt_vs_kkr_bowlers, "Salt_vs_kkr_bowlers.csv", row.names = FALSE)
+```
+
+
+```{r}
+combined_player_performance_matchwise <- function(data, player_names, time_period, opponent_team = NULL, venues = NULL) {
+  
+  results_list <- list()
+  
+  for (player_name in player_names) {
+    
+    # ---- Filter Data ----
+    player_batting <- data %>% filter(batter == player_name)
+    player_bowling <- data %>% filter(bowler == player_name)
+    
+    if (!is.null(opponent_team)) {
+      player_batting <- player_batting %>% filter(bowling_team == opponent_team)
+      player_bowling <- player_bowling %>% filter(batting_team == opponent_team)
+    }
+    if (!is.null(venues)) {
+      player_batting <- player_batting %>% filter(venue %in% venues)
+      player_bowling <- player_bowling %>% filter(venue %in% venues)
+    }
+    
+    match_ids <- unique(c(unique(player_batting$match_id), unique(player_bowling$match_id)))
+    
+    matchwise_points <- data.frame()
+    
+    for (match in match_ids) {
+      
+      ## --- Batting Part --- ##
+      batting_data <- player_batting %>% filter(match_id == match)
+      runs <- sum(batting_data$batsman_runs, na.rm = TRUE)
+      balls <- nrow(batting_data)
+      fours <- sum(batting_data$batsman_runs == 4)
+      sixes <- sum(batting_data$batsman_runs == 6)
+      sr <- ifelse(balls > 0, (runs / balls) * 100, NA)
+      
+      # Batting Points Logic
+      batting_points <- runs + 4*fours + 6*sixes
+      
+      # Run thresholds
+      if (runs >= 25 & runs < 50) batting_points <- batting_points + 4
+      if (runs >= 50 & runs < 75) batting_points <- batting_points + 8
+      if (runs >= 75 & runs < 100) batting_points <- batting_points + 12
+      if (runs >= 100) batting_points <- batting_points + 16
+      
+      # Strike Rate Bonus
+      if (balls >= 10) {
+        if (sr >= 170) batting_points <- batting_points + 6
+        else if (sr >= 150) batting_points <- batting_points + 4
+        else if (sr >= 130) batting_points <- batting_points + 2
+        else if (sr >= 60 & sr < 70) batting_points <- batting_points - 2
+        else if (sr >= 50 & sr < 60) batting_points <- batting_points - 4
+        else if (sr < 50) batting_points <- batting_points - 6
+      }
+      
+      ## --- Bowling Part --- ##
+      bowling_data <- player_bowling %>% filter(match_id == match)
+      overs <- length(unique(bowling_data$over))
+      runs_conceded <- sum(bowling_data$total_runs, na.rm = TRUE)
+      wickets_data <- bowling_data %>% filter(is_wicket == 1, !(dismissal_kind %in% c("run out", "retired out")))
+      wickets <- nrow(wickets_data)
+      dot_balls <- sum(bowling_data$batsman_runs == 0)
+      
+      economy_rate <- ifelse(overs > 0, runs_conceded / overs, NA)
+      
+      # Maiden overs
+      maidens <- bowling_data %>%
+        group_by(over) %>%
+        summarise(total_runs = sum(total_runs)) %>%
+        filter(total_runs == 0) %>% nrow()
+      
+      # LBW/Bowled %
+      lbw_bowled <- sum(wickets_data$dismissal_kind %in% c("lbw", "bowled"))
+      perc_lbw_bowled <- ifelse(wickets > 0, (lbw_bowled / wickets) * 100, 0)
+      
+      # Bowling points logic
+      bowling_points <- dot_balls +
+        25 * wickets +
+        8 * perc_lbw_bowled / 100 +
+        ifelse(wickets == 3, 4, 0) +
+        ifelse(wickets >= 4, 10, 0) +
+        12 * maidens
+      
+      if (!is.na(economy_rate)) {
+        if (economy_rate < 5) bowling_points <- bowling_points + 6
+        else if (economy_rate < 6) bowling_points <- bowling_points + 4
+        else if (economy_rate < 7) bowling_points <- bowling_points + 2
+        else if (economy_rate >= 10 & economy_rate < 11) bowling_points <- bowling_points - 2
+        else if (economy_rate >= 11 & economy_rate < 12) bowling_points <- bowling_points - 4
+        else if (economy_rate >= 12) bowling_points <- bowling_points - 6
+      }
+      
+      ## --- Combine --- ##
+      total_points <- batting_points + bowling_points
+      
+      matchwise_points <- rbind(matchwise_points, 
+                                data.frame(
+                                  Match_ID = match,
+                                  Batting_Points = batting_points,
+                                  Bowling_Points = bowling_points,
+                                  Combined_Points = total_points
+                                ))
+    }
+    
+    # ---- Calculate Average Combined Points using sum/count ----
+    total_combined_points <- sum(matchwise_points$Combined_Points, na.rm = TRUE)
+    matches_played <- nrow(matchwise_points)
+    avg_points <- ifelse(matches_played > 0, total_combined_points / matches_played, NA)
+    
+    result <- data.frame(
+      Player = player_name,
+      Opponent = ifelse(is.null(opponent_team), "All Teams", opponent_team),
+      Venues = ifelse(is.null(venues), "All Venues", paste(venues, collapse = ", ")),
+      Matches_Played = matches_played,
+      Average_Combined_Points = round(avg_points, 2),
+      Time_Period = time_period
+    )
+    
+    results_list[[player_name]] <- result
+  }
+  
+  final_output <- do.call(rbind, results_list)
+  rownames(final_output) <- NULL
+  
+  return(final_output)
+}
+```
+
+
+```{r}
+all_players = c("AD Russell", "KH Pandya", "LS Livingstone", "Harshit Rana", "A Nortje", "CV Varun", "SP Narine", "L Ngidi", "B Kumar", "Yash Dayal", "V Kohli", "AD Russell", "Q de Kock", "KH Pandya", "TH David", "Harshit Rana", "SP Narine",  "D Padikkal", "AM Rahane", "PD Salt", "LS Livingstone", "MK Pandey", "RK Singh", "A Raghuvanshi", "JM Sharma", "JR Hazlewood", "VR Iyer")
+```
+
+```{r}
+combined_perfor = combined_player_performance_matchwise(data1, all_players, "all time")
+write.csv(combined_perfor, "all_players_combined_info.csv", row.names = FALSE)
+
+combined_perfor = combined_player_performance_matchwise(eden_matches, all_players, "all time")
+write.csv(combined_perfor, "all_players_combined_info_eden_garden.csv", row.names = FALSE)
+```
+
+```{r}
+combined_perfor_last_2_years = combined_player_performance_matchwise(last_two_year_data, all_players, "all time")
+write.csv(combined_perfor_last_2_years, "all_players_combined_info_last_2_years.csv", row.names = FALSE)
+```
+
+
+```{r}
+combined_perfor_last_4_years = combined_player_performance_matchwise(last_four_year_data, all_players, "all time")
+write.csv(combined_perfor_last_4_years, "all_players_combined_info_last_4_years.csv", row.names = FALSE)
+```
+
+
+```{r}
+unique(bbl_data[bbl_data$batter == "PD Salt", ]$match_id)
+
+unique(bbl_data[bbl_data$bowling_team == "Hobart Hurricanes", ]$bowler)
+```
+```{r}
+bbl_leg_spinners = c("MJ Swepson", "CJ Boyce", "Rashid Khan")
+
+Livingstone_vs_kkr_bowlers = bootstrap_strike_rate_ci(bbl_data, "LS Livingstone", bbl_leg_spinners, "all time")
+write.csv(Livingstone_vs_kkr_bowlers, "Livingstone_vs_legspinners.csv", row.names = FALSE)
+```
+
+```{r}
+Livingstone_vs_kkr_bowlers = bootstrap_strike_rate_ci(bbl_data, "PD Salt", bbl_leg_spinners, "all time")
+write.csv(Livingstone_vs_kkr_bowlers, "Salt_vs_legspinners.csv", row.names = FALSE)
+```
+
+
+```{r}
+
+unique(data1[data1$bowling_team == "Kolkata Knight Riders", ]$bowler)
+ipl_legspinners = c("R Tewatia", "A Zampa", "YS Chahal", "Ravi Bishnoi", "Rashid Khan", "AU Rashid", "Harpreet Brar", "M Ashwin","R Ashwin")
+
+Livingstone_vs_kkr_bowlers = bootstrap_strike_rate_ci(data1, "LS Livingstone", ipl_legspinners, "all time")
+write.csv(Livingstone_vs_kkr_bowlers, "Livingstone_vs_ipllegspinners.csv", row.names = FALSE)
+
+Livingstone_vs_kkr_bowlers = bootstrap_strike_rate_ci(data1, "PD Salt", ipl_legspinners, "all time")
+write.csv(Livingstone_vs_kkr_bowlers, "Salt_vs_ipllegspinners.csv", row.names = FALSE)
+
+
+Livingstone_vs_kkr_bowlers = bootstrap_strike_rate_ci(data1, "V Kohli", ipl_legspinners, "all time")
+write.csv(Livingstone_vs_kkr_bowlers, "Kohli_vs_ipllegspinners.csv", row.names = FALSE)
+
+
+```
+```{r}
+rcb_bowlers = c("B Kumar", "Yash Dayal", "KH Pandya", "JR Hazlewood")
+
+Livingstone_vs_kkr_bowlers = bootstrap_strike_rate_ci(data1, "Q de Kock", rcb_bowlers, "all time")
+write.csv(Livingstone_vs_kkr_bowlers, "de_kock_vs_rcb_bowlers.csv", row.names = FALSE)
+
+Livingstone_vs_kkr_bowlers = bootstrap_strike_rate_ci(data1, "VR Iyer", rcb_bowlers, "all time")
+write.csv(Livingstone_vs_kkr_bowlers, "iyer_vs_rcb_bowlers.csv", row.names = FALSE)
+
+Livingstone_vs_kkr_bowlers = bootstrap_strike_rate_ci(data1, "AM Rahane", rcb_bowlers, "all time")
+write.csv(Livingstone_vs_kkr_bowlers, "rahane_vs_rcb_bowlers.csv", row.names = FALSE)
+
+Livingstone_vs_kkr_bowlers = bootstrap_strike_rate_ci(data1, "A Raghuvanshi", rcb_bowlers, "all time")
+write.csv(Livingstone_vs_kkr_bowlers, "raghuvanshi_vs_rcb_bowlers.csv", row.names = FALSE)
+
+Livingstone_vs_kkr_bowlers = bootstrap_strike_rate_ci(data1, "MK Pandey", rcb_bowlers, "all time")
+write.csv(Livingstone_vs_kkr_bowlers, "pandey_vs_rcb_bowlers.csv", row.names = FALSE)
+
+Livingstone_vs_kkr_bowlers = bootstrap_strike_rate_ci(data1, "Harshit Rana", rcb_bowlers, "all time")
+write.csv(Livingstone_vs_kkr_bowlers, "h_rana_vs_rcb_bowlers.csv", row.names = FALSE)
+
+Livingstone_vs_kkr_bowlers = bootstrap_strike_rate_ci(data1, "AD Russell", rcb_bowlers, "all time")
+write.csv(Livingstone_vs_kkr_bowlers, "Russel_vs_rcb_bowlers.csv", row.names = FALSE)
+
+Livingstone_vs_kkr_bowlers = bootstrap_strike_rate_ci(data1, "RK Singh", rcb_bowlers, "all time")
+write.csv(Livingstone_vs_kkr_bowlers, "Rk_singh_vs_rcb_bowlers.csv", row.names = FALSE)
+
+Livingstone_vs_kkr_bowlers = bootstrap_strike_rate_ci(data1, "SP Narine", rcb_bowlers, "all time")
+write.csv(Livingstone_vs_kkr_bowlers, "Narine_vs_rcb_bowlers.csv", row.names = FALSE)
+```
+
+
+```{r}
+library(dplyr)
+
+player_fielding_stats <- function(data, player_list) {
+  
+  results <- list()
+  
+  for (player in player_list) {
+    
+    # Matches where the player participated (as bowler, batter, fielder, or non-striker)
+    matches_played <- data %>%
+      filter(batter == player | bowler == player | fielder == player | non_striker == player) %>%
+      pull(match_id) %>%
+      unique()
+    
+    total_matches <- length(matches_played)
+    
+    # Total Catches
+    total_catches <- data %>%
+      filter(is_wicket == 1, dismissal_kind == "caught", fielder == player) %>%
+      nrow()
+    
+    # Total Runouts
+    total_runouts <- data %>%
+      filter(is_wicket == 1, dismissal_kind == "run out", fielder == player) %>%
+      nrow()
+    
+    avg_catches <- ifelse(total_matches > 0, total_catches / total_matches, 0)
+    avg_runouts <- ifelse(total_matches > 0, total_runouts / total_matches, 0)
+    
+    points <- 8 * avg_catches + 12 * avg_runouts
+    
+    results[[player]] <- data.frame(
+      Player = player,
+      Total_Matches = total_matches,
+      Total_Catches = total_catches,
+      Total_Run_Outs = total_runouts,
+      Average_Catches = round(avg_catches, 2),
+      Average_Run_Outs = round(avg_runouts, 2),
+      Points = round(points, 2)
+    )
+  }
+  
+  final_df <- do.call(rbind, results)
+  
+  # Sort by Average_Catches descending
+  final_df <- final_df %>% arrange(desc(Average_Catches))
+  
+  rownames(final_df) <- NULL
+  
+  return(final_df)
+}
+```
+
+```{r}
+all_players_fielding = player_fielding_stats(data1, all_players)
+write.csv(all_players_fielding, "fielding_stats.csv", row.names = FALSE)
+```
+
+```{r}
+library(dplyr)
+
+combined_player_performance_matchwise2 <- function(data, player_names, time_period, opponent_team = NULL, venues = NULL) {
+  
+  results_list <- list()
+  
+  for (player_name in player_names) {
+    
+    # ---- Filter Data ----
+    player_batting <- data %>% filter(batter == player_name)
+    player_bowling <- data %>% filter(bowler == player_name)
+    
+    if (!is.null(opponent_team)) {
+      player_batting <- player_batting %>% filter(bowling_team == opponent_team)
+      player_bowling <- player_bowling %>% filter(batting_team == opponent_team)
+    }
+    if (!is.null(venues)) {
+      player_batting <- player_batting %>% filter(venue %in% venues)
+      player_bowling <- player_bowling %>% filter(venue %in% venues)
+    }
+    
+    match_ids <- unique(c(unique(player_batting$match_id), unique(player_bowling$match_id)))
+    
+    matchwise_points <- data.frame()
+    
+    for (match in match_ids) {
+      
+      ## --- Batting Part --- ##
+      batting_data <- player_batting %>% filter(match_id == match)
+      runs <- sum(batting_data$batsman_runs, na.rm = TRUE)
+      balls <- nrow(batting_data)
+      fours <- sum(batting_data$batsman_runs == 4)
+      sixes <- sum(batting_data$batsman_runs == 6)
+      sr <- ifelse(balls > 0, (runs / balls) * 100, NA)
+      
+      batting_points <- runs + 4*fours + 6*sixes
+      
+      if (runs >= 25 & runs < 50) batting_points <- batting_points + 4
+      if (runs >= 50 & runs < 75) batting_points <- batting_points + 8
+      if (runs >= 75 & runs < 100) batting_points <- batting_points + 12
+      if (runs >= 100) batting_points <- batting_points + 16
+      
+      if (balls >= 10) {
+        if (sr >= 170) batting_points <- batting_points + 6
+        else if (sr >= 150) batting_points <- batting_points + 4
+        else if (sr >= 130) batting_points <- batting_points + 2
+        else if (sr >= 60 & sr < 70) batting_points <- batting_points - 2
+        else if (sr >= 50 & sr < 60) batting_points <- batting_points - 4
+        else if (sr < 50) batting_points <- batting_points - 6
+      }
+      
+      ## --- Bowling Part --- ##
+      bowling_data <- player_bowling %>% filter(match_id == match)
+      overs <- length(unique(bowling_data$over))
+      runs_conceded <- sum(bowling_data$total_runs, na.rm = TRUE)
+      wickets_data <- bowling_data %>% filter(is_wicket == 1, !(dismissal_kind %in% c("run out", "retired out")))
+      wickets <- nrow(wickets_data)
+      dot_balls <- sum(bowling_data$batsman_runs == 0)
+      
+      economy_rate <- ifelse(overs > 0, runs_conceded / overs, NA)
+      
+      maidens <- bowling_data %>%
+        group_by(over) %>%
+        summarise(total_runs = sum(total_runs)) %>%
+        filter(total_runs == 0) %>% nrow()
+      
+      lbw_bowled <- sum(wickets_data$dismissal_kind %in% c("lbw", "bowled"))
+      perc_lbw_bowled <- ifelse(wickets > 0, (lbw_bowled / wickets) * 100, 0)
+      
+      bowling_points <- dot_balls +
+        25 * wickets +
+        8 * perc_lbw_bowled / 100 +
+        ifelse(wickets == 3, 4, 0) +
+        ifelse(wickets >= 4, 10, 0) +
+        12 * maidens
+      
+      if (!is.na(economy_rate)) {
+        if (economy_rate < 5) bowling_points <- bowling_points + 6
+        else if (economy_rate < 6) bowling_points <- bowling_points + 4
+        else if (economy_rate < 7) bowling_points <- bowling_points + 2
+        else if (economy_rate >= 10 & economy_rate < 11) bowling_points <- bowling_points - 2
+        else if (economy_rate >= 11 & economy_rate < 12) bowling_points <- bowling_points - 4
+        else if (economy_rate >= 12) bowling_points <- bowling_points - 6
+      }
+      
+      ## --- Combine Bat + Bowl --- ##
+      total_points <- batting_points + bowling_points
+      
+      matchwise_points <- rbind(matchwise_points, 
+                                data.frame(
+                                  Match_ID = match,
+                                  Batting_Points = batting_points,
+                                  Bowling_Points = bowling_points,
+                                  Combined_Points = total_points
+                                ))
+    }
+    
+    total_combined_points <- sum(matchwise_points$Combined_Points, na.rm = TRUE)
+    matches_played <- nrow(matchwise_points)
+    avg_bat_bowl_points <- ifelse(matches_played > 0, total_combined_points / matches_played, 0)
+    
+    ## ---- FIELDING Part ---- ##
+    matches_played_fielding <- data %>%
+      filter(batter == player_name | bowler == player_name | fielder == player_name | non_striker == player_name) %>%
+      pull(match_id) %>%
+      unique()
+    
+    total_matches_fielding <- length(matches_played_fielding)
+    
+    total_catches <- data %>%
+      filter(is_wicket == 1, dismissal_kind == "caught", fielder == player_name) %>%
+      nrow()
+    
+    total_runouts <- data %>%
+      filter(is_wicket == 1, dismissal_kind == "run out", fielder == player_name) %>%
+      nrow()
+    
+    avg_catches <- ifelse(total_matches_fielding > 0, total_catches / total_matches_fielding, 0)
+    avg_runouts <- ifelse(total_matches_fielding > 0, total_runouts / total_matches_fielding, 0)
+    
+    fielding_points <- 8 * avg_catches + 12 * avg_runouts
+    
+    ## ---- Final Total Points ---- ##
+    total_points_all <- avg_bat_bowl_points + fielding_points
+    
+    result <- data.frame(
+      Player = player_name,
+      Matches_Played = matches_played,
+      Avg_Bat_Bowl_Points = round(avg_bat_bowl_points, 2),
+      Fielding_Points = round(fielding_points, 2),
+      Total_Points = round(total_points_all, 2),
+      Opponent = ifelse(is.null(opponent_team), "All Teams", opponent_team),
+      Venues = ifelse(is.null(venues), "All Venues", paste(venues, collapse = ", ")),
+      Time_Period = time_period
+    )
+    
+    results_list[[player_name]] <- result
+  }
+  
+  final_output <- do.call(rbind, results_list)
+  
+  # Sort by Total Points
+  final_output <- final_output %>% arrange(desc(Total_Points))
+  
+  rownames(final_output) <- NULL
+  
+  return(final_output)
+}
+```
+
+
+```{r}
+combined_perfor = combined_player_performance_matchwise2(data1, all_players, "all time")
+write.csv(combined_perfor, "New_data.csv", row.names = FALSE)
+
+combined_perfor = combined_player_performance_matchwise2(eden_matches, all_players, "all time")
+write.csv(combined_perfor, "all_players_combined_info_eden_garden_new.csv", row.names = FALSE)
+```
+
+```{r}
+combined_perfor_last_2_years = combined_player_performance_matchwise2(last_two_year_data, all_players, "all time")
+write.csv(combined_perfor_last_2_years, "all_players_combined_info_last_2_years_new.csv", row.names = FALSE)
+
+```
+
+
+```{r}
+combined_perfor_last_4_years = combined_player_performance_matchwise2(last_four_year_data, all_players, "all time")
+write.csv(combined_perfor_last_4_years, "all_players_combined_info_last_4_years_new.csv", row.names = FALSE)
+```
+
+```{r}
+combined_perfor_last_year = combined_player_performance_matchwise2(data24, all_players, "all time")
+write.csv(combined_perfor_last_year, "all_players_combined_info_last_year_new.csv", row.names = FALSE)
+```
+
+
+impact player- suyash, Raghuvanshi
+prob more than 1 wicket
